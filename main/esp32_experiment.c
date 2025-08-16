@@ -13,11 +13,13 @@
 #include "lwip/err.h"
 #include "lwip/sys.h"
 #include "nvs_flash.h"
+#include "soc/rtc_cntl_reg.h"
 
 #include "local_wifi_credentials.h"
 
 static const char* TAG = "esp32_experiment";
 
+#define BOOTLOADER_GPIO  GPIO_NUM_8
 #define INPUT_GPIO   GPIO_NUM_9
 #define OUTPUT_GPIO  GPIO_NUM_21
 
@@ -122,7 +124,7 @@ static void wifi_init_sta(void)
     vEventGroupDelete(s_wifi_event_group);
 }
 
-void do_print_temperature(void *)
+static void do_print_temperature(void *)
 {
     while (true) {
         float tsens_out;
@@ -132,8 +134,27 @@ void do_print_temperature(void *)
     }
 }
 
+static void on_bootloader_pin_isr(void *) {
+    REG_WRITE(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
+    esp_restart();
+}
+
 void app_main(void)
 {
+    // Do just once to allow per-pin interrupts
+    ESP_ERROR_CHECK(gpio_install_isr_service(ESP_INTR_FLAG_LOWMED));
+
+    // Configure BOOTLOADER_GPIO as input with pulldown
+    gpio_config_t io_conf_bootloader = {
+        .pin_bit_mask = (1ULL << BOOTLOADER_GPIO),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_ENABLE,
+        .intr_type = GPIO_INTR_POSEDGE
+    };
+    gpio_config(&io_conf_bootloader);
+    ESP_ERROR_CHECK(gpio_isr_handler_add(BOOTLOADER_GPIO, on_bootloader_pin_isr, NULL));
+
     // Configure INPUT_GPIO as input with pulldown
     gpio_config_t io_conf_input = {
         .pin_bit_mask = (1ULL << INPUT_GPIO),
