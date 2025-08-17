@@ -8,6 +8,7 @@
 #include "esp_wifi.h"
 #include "freertos/event_groups.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
 #include "freertos/task.h"
 #include "iot_button.h"
 #include "lwip/err.h"
@@ -16,6 +17,7 @@
 #include "soc/rtc_cntl_reg.h"
 
 #include "local_wifi_credentials.h"
+#include "usb_hid_host.h"
 
 static const char* TAG = "esp32_experiment";
 
@@ -126,8 +128,8 @@ static void wifi_init_sta(void)
 
 static void do_print_temperature(void *)
 {
+    float tsens_out;
     while (true) {
-        float tsens_out;
         ESP_ERROR_CHECK(temperature_sensor_get_celsius(temp_handle, &tsens_out));
         printf("Temperature %.1f °C\n", tsens_out);
         vTaskDelay(pdMS_TO_TICKS(2000));
@@ -194,7 +196,9 @@ void app_main(void)
 
     ESP_ERROR_CHECK(temperature_sensor_install(&temp_sensor_config, &temp_handle));
     ESP_ERROR_CHECK(temperature_sensor_enable(temp_handle));
-    xTaskCreate(do_print_temperature, "print_temperature", 2048, NULL, 5, NULL);
+    xTaskCreate(do_print_temperature, "print_temperature", 4096, NULL, 5, NULL);
 
     wifi_init_sta();
+
+    run_usb_hid_host();
 }

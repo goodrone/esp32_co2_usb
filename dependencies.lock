@@ -25,13 +25,29 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 1.1.1
+  espressif/usb_host_hid:
+    component_hash: 
+      eabf03fe3cb1bdb5325d2725f420c6324c3e150033d893ce3737222929455a55
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=4.4'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32s2
+    - esp32s3
+    - esp32p4
+    version: 1.0.3
   idf:
     source:
       type: idf
     version: 5.5.0
 direct_dependencies:
 - espressif/button
+- espressif/usb_host_hid
 - idf
-manifest_hash: a3737213e4f61479dd029ca1761c67d43ebb008ddc4c568067fa0a19cd436920
+manifest_hash: 99b7dd50b20e749e3e25afbb078b5665540e6ada8af70aee7fff4b8a7163af55
 target: esp32s3
 version: 2.0.0
